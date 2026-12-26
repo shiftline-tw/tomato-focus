@@ -294,7 +294,7 @@
       `<button class="swatch ${c.theme === t.id ? "active" : ""}" data-theme="${t.id}" style="background:${t.color}" aria-label="${t.id}"></button>`
     ).join("");
     $("#license-info").innerHTML = isPro()
-      ? `<span class="ok">✓ 已啟用 Pro</span>　<span class="muted">序號 ${escapeHTML(license.key.slice(0, 8))}…</span>　<button class="link" id="btn-deactivate">在這台裝置停用</button>`
+      ? `<span class="ok">✓ 已啟用 Pro</span>　<span class="muted">${license.offline ? `序號 #${license.id}` : `序號 ${escapeHTML(license.key.slice(0, 8))}…`}</span>　<button class="link" id="btn-deactivate">在這台裝置停用</button>`
       : `<button class="secondary" data-open-pro>升級 Pro・${CFG.priceText}</button>`;
   }
 
@@ -311,11 +311,36 @@
 
   const isLocalhost = () => ["localhost", "127.0.0.1"].includes(location.hostname);
 
+  // 自己發的序號：TOMATO- + base64url(版本 1B + 編號 4B + 發行日 2B + ECDSA P-256 簽章 64B)，用公鑰離線驗證
+  const OFFLINE_PREFIX = "TOMATO-";
+
+  function b64urlDecode(text) {
+    const b64 = text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4);
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  }
+
+  async function verifyOffline(key) {
+    const invalid = new LicenseError("序號不正確，請確認有沒有貼完整", true);
+    if (!CFG.licensePublicKey) throw new LicenseError("賣家還沒設定公鑰（config.js）", false);
+    let raw;
+    try { raw = b64urlDecode(key.slice(OFFLINE_PREFIX.length).replace(/\s/g, "")); } catch { throw invalid; }
+    if (raw.length !== 71 || raw[0] !== 1) throw invalid;
+    const publicKey = await crypto.subtle.importKey(
+      "raw", b64urlDecode(CFG.licensePublicKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]
+    );
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, raw.slice(7), raw.slice(0, 7));
+    if (!ok) throw invalid;
+    const id = new DataView(raw.buffer).getUint32(1);
+    if ((CFG.revokedIds || []).includes(id)) throw new LicenseError("這組序號已經停用", true);
+    return { key, id, offline: true, verifiedAt: Date.now() };
+  }
+
   async function verifyLicense(key, activate) {
     key = key.trim();
     if (!key) throw new LicenseError("請輸入序號", false);
     if (key === "DEV-PRO-TEST" && isLocalhost()) return { key, verifiedAt: Date.now(), dev: true };
-    if (!CFG.gumroadProductId) throw new LicenseError("賣家還沒設定商品 ID（config.js）", false);
+    if (key.startsWith(OFFLINE_PREFIX)) return verifyOffline(key);
+    if (!CFG.gumroadProductId) throw new LicenseError("序號格式不對，請確認有沒有貼完整", true);
 
     let data;
     try {
@@ -362,9 +387,10 @@
   }
 
   // 每 7 天在背景重新確認一次；只有確定無效（例如退款）才取消 Pro，斷網時照常使用
+  // 自己發的序號每次開啟都重新驗證（不用連網），停用名單才會生效
   async function revalidate() {
-    if (!license || license.dev || !navigator.onLine) return;
-    if (Date.now() - (license.verifiedAt || 0) < 7 * 864e5) return;
+    if (!license || license.dev) return;
+    if (!license.offline && (!navigator.onLine || Date.now() - (license.verifiedAt || 0) < 7 * 864e5)) return;
     try {
       license = await verifyLicense(license.key, false);
       store.set("license", license);
@@ -390,9 +416,14 @@
 
   function openPro() {
     const buy = $("#buy-link");
-    buy.textContent = `購買 Pro（${CFG.priceText}）`;
-    if (CFG.buyUrl) buy.href = CFG.buyUrl;
+    const manual = !CFG.buyUrl;
+    const url = manual ? CFG.purchase.contactUrl : CFG.buyUrl;
+    buy.textContent = manual ? `${CFG.purchase.contactLabel}（${CFG.priceText}）` : `購買 Pro（${CFG.priceText}）`;
+    if (url) buy.href = url;
     else buy.removeAttribute("href");
+    $("#pay-steps").hidden = !manual;
+    $("#pay-methods").textContent = CFG.purchase.methods;
+    $("#gumroad-note").hidden = manual;
     $("#license-msg").textContent = "";
     $$("dialog[open]").forEach((d) => d.close());
     $("#dlg-pro").showModal();
