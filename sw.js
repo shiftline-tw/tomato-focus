@@ -1,12 +1,14 @@
 // 改版時把版本號加一，使用者下次開啟就會拿到新檔案
-const CACHE = "tomato-v3";
+const CACHE = "tomato-v4";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "sounds.js", "config.js", "privacy.html",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: "reload" 略過瀏覽器的 HTTP 快取（GitHub Pages 會快取 10 分鐘），確保裝進來的是新版
+  const requests = ASSETS.map((url) => new Request(url, { cache: "reload" }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -24,7 +26,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req)
+      const network = fetch(new Request(req, { cache: "no-cache" }))
         .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; })
         .catch(() => cached);
       return cached || network;
