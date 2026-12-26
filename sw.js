@@ -1,5 +1,5 @@
 // 改版時把版本號加一，使用者下次開啟就會拿到新檔案
-const CACHE = "tomato-v1";
+const CACHE = "tomato-v2";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "sounds.js", "config.js", "privacy.html",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
