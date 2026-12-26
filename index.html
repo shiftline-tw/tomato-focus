@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>番茄專注鐘｜免費番茄鐘＋白噪音</title>
+  <meta name="description" content="免費的番茄鐘加白噪音，幫你專心讀書和工作。不用註冊、不用下載，資料只存在你的裝置。">
+  <meta name="theme-color" content="#e5484d">
+  <meta property="og:title" content="番茄專注鐘｜免費番茄鐘＋白噪音">
+  <meta property="og:description" content="25 分鐘專心、5 分鐘休息。內建雨聲、海浪、壁爐等背景聲音。">
+  <meta property="og:image" content="icons/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="sounds.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-mode="focus" data-theme="tomato">
+  <header class="topbar">
+    <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>番茄專注鐘</span></div>
+    <div class="actions">
+      <button id="btn-pro" class="pill">升級 Pro</button>
+      <button id="btn-stats" class="icon-btn" aria-label="統計">
+        <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" aria-label="設定">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card timer-card">
+      <div class="modes" role="tablist" aria-label="模式">
+        <button class="mode" data-mode="focus" role="tab">專注</button>
+        <button class="mode" data-mode="short" role="tab">短休息</button>
+        <button class="mode" data-mode="long" role="tab">長休息</button>
+      </div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 220 220" class="ring" aria-hidden="true">
+          <circle class="track" cx="110" cy="110" r="96"/>
+          <circle class="progress" id="ring" cx="110" cy="110" r="96"/>
+        </svg>
+        <div class="ring-center">
+          <div id="time" class="time" aria-live="off">25:00</div>
+          <div id="mode-label" class="mode-label">專注時間</div>
+        </div>
+      </div>
+      <div class="dots" id="dots" aria-label="這一輪的進度"></div>
+      <div class="controls">
+        <button id="btn-reset" class="icon-btn lg" aria-label="重新開始這一段">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btn-start" class="primary">開始</button>
+        <button id="btn-skip" class="icon-btn lg" aria-label="跳到下一段">
+          <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+        </button>
+      </div>
+      <input id="task" class="task" placeholder="這次要專心做什麼？（選填）" maxlength="60" autocomplete="off">
+      <p class="today" id="today"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>背景聲音</h2>
+        <button id="btn-stop-sounds" class="link" hidden>全部停止</button>
+      </div>
+      <div class="sound-grid" id="sound-grid"></div>
+      <p class="hint" id="sound-hint"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a href="privacy.html">隱私政策</a> · <span>不用註冊，資料只存在你的裝置</span>
+  </footer>
+
+  <dialog id="dlg-stats" class="sheet">
+    <div class="sheet-head"><h2>專注統計</h2><button class="close" data-close aria-label="關閉">✕</button></div>
+    <div class="stat-grid">
+      <div class="stat"><b id="st-today">0</b><span>今天番茄</span></div>
+      <div class="stat"><b id="st-minutes">0</b><span>今天分鐘</span></div>
+      <div class="stat"><b id="st-streak">0</b><span>連續天數</span></div>
+      <div class="stat"><b id="st-total">0</b><span>累計小時</span></div>
+    </div>
+    <h3>最近 7 天（分鐘）</h3>
+    <div id="chart7" class="bars"></div>
+    <h3>最近 12 週 <span class="badge">Pro</span></h3>
+    <div class="locked-wrap" id="heatmap-wrap">
+      <div id="heatmap" class="heatmap"></div>
+      <button class="unlock" data-open-pro>🔒 升級 Pro 查看</button>
+    </div>
+    <h3>最近紀錄</h3>
+    <ul id="history" class="history"></ul>
+    <button id="btn-export" class="secondary block">匯出 CSV <span class="badge">Pro</span></button>
+  </dialog>
+
+  <dialog id="dlg-settings" class="sheet">
+    <div class="sheet-head"><h2>設定</h2><button class="close" data-close aria-label="關閉">✕</button></div>
+    <div class="group">
+      <h3>時間長度（分鐘） <span class="badge" data-pro-only>Pro</span></h3>
+      <label class="row">專注<input type="number" id="set-focus" min="1" max="180" inputmode="numeric"></label>
+      <label class="row">短休息<input type="number" id="set-short" min="1" max="60" inputmode="numeric"></label>
+      <label class="row">長休息<input type="number" id="set-long" min="1" max="90" inputmode="numeric"></label>
+      <label class="row">每幾個番茄長休息一次<input type="number" id="set-longEvery" min="2" max="12" inputmode="numeric"></label>
+    </div>
+    <div class="group">
+      <label class="row">專注結束後自動開始休息<input type="checkbox" id="set-autoBreak"></label>
+      <label class="row">休息結束後自動開始專注<input type="checkbox" id="set-autoFocus"></label>
+      <label class="row">時間到時跳出通知<input type="checkbox" id="set-notify"></label>
+      <label class="row">提示音量<input type="range" id="set-chime" min="0" max="1" step="0.05"></label>
+    </div>
+    <div class="group">
+      <h3>主題色 <span class="badge" data-pro-only>Pro</span></h3>
+      <div class="themes" id="themes"></div>
+    </div>
+    <div class="group">
+      <h3>Pro</h3>
+      <div id="license-info" class="small"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-pro" class="sheet">
+    <div class="sheet-head"><h2>解鎖番茄專注鐘 Pro</h2><button class="close" data-close aria-label="關閉">✕</button></div>
+    <ul class="features">
+      <li><span>🎧</span>解鎖全部 8 種背景聲音，還能同時混音</li>
+      <li><span>⏱️</span>自訂專注與休息的長度</li>
+      <li><span>📈</span>12 週專注熱力圖</li>
+      <li><span>📤</span>匯出 CSV，資料完全屬於你</li>
+      <li><span>🎨</span>5 種主題色</li>
+      <li><span>💛</span>一次買斷，之後的更新都免費</li>
+    </ul>
+    <a id="buy-link" class="primary block" target="_blank" rel="noopener">購買 Pro</a>
+    <p class="small muted center">付款完成後，序號會寄到你的 Email。</p>
+    <form id="license-form" class="license-form">
+      <input id="license-input" placeholder="貼上序號" autocomplete="off" spellcheck="false" aria-label="序號">
+      <button class="secondary" type="submit" id="license-submit">啟用</button>
+    </form>
+    <p id="license-msg" class="small center" role="status"></p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
